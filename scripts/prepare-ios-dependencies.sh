@@ -8,9 +8,22 @@ engine_checksum=be47a8726c00b990baecd5a41cfe0ba4cc4065d50cdc56020d44c710ee6f5b87
 engine_root="${NUVIO_ENGINE_ROOT:-${repository_root}/../nuvio-engine}"
 engine_framework="${engine_root}/platform/apple/NuvioEngine.xcframework"
 
-if [[ ! -f "${repository_root}/MPVKit/Package.swift" ]]; then
-    git -C "${repository_root}" submodule update --init --depth 1 MPVKit
-fi
+git -C "${repository_root}" submodule update --init --depth 1 MPVKit
+
+python3 - "${repository_root}/MPVKit/Package.swift" <<'PY'
+from pathlib import Path
+import sys
+
+manifest = Path(sys.argv[1])
+contents = manifest.read_text()
+old_url = "https://github.com/mpvkit/MPVKit/releases/download/0.41.0-fix-clow/"
+new_url = "https://github.com/clowkhxu/MPVKit/releases/download/0.41.0-fix-clow/"
+
+if old_url in contents:
+    manifest.write_text(contents.replace(old_url, new_url))
+elif new_url not in contents:
+    raise SystemExit(f"MPVKit manifest has no expected release URLs: {manifest}")
+PY
 
 if [[ -f "${engine_framework}/Info.plist" ]]; then
     exit 0
